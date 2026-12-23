@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>رحلة عبر أوروبا في القرن 19 — لعبة تعليمية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Cairo',sans-serif; -webkit-tap-highlight-color:transparent; }
+  body {
+    min-height:100vh;
+    background: linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    display:flex; align-items:center; justify-content:center;
+    padding:16px; overflow-x:hidden; color:#fff;
+  }
+  .bg-deco { position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:0; }
+  .bg-deco span { position:absolute; font-size:2rem; opacity:.08; animation:float 12s linear infinite; }
+  @keyframes float { 0%{transform:translateY(110vh) rotate(0)} 100%{transform:translateY(-10vh) rotate(360deg)} }
+
+  .app { width:100%; max-width:720px; position:relative; z-index:2; }
+  .card {
+    background:rgba(255,255,255,.07);
+    backdrop-filter: blur(14px);
+    border:1px solid rgba(255,255,255,.15);
+    border-radius:24px;
+    padding:28px 24px;
+    box-shadow:0 20px 60px rgba(0,0,0,.45);
+    animation:pop .45s ease;
+  }
+  @keyframes pop { from{transform:scale(.92); opacity:0} to{transform:scale(1); opacity:1} }
+  .hidden { display:none !important; }
+
+  h1 { font-size:clamp(1.4rem,5vw,2.1rem); font-weight:900; text-align:center; line-height:1.5;
+       background:linear-gradient(90deg,#ffd166,#ef476f,#06d6a0); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .subtitle { text-align:center; color:#bcd; margin-top:8px; font-size:.95rem; line-height:1.8; }
+  .badge { display:inline-block; background:rgba(6,214,160,.15); border:1px solid #06d6a0; color:#06d6a0;
+           padding:4px 14px; border-radius:999px; font-size:.8rem; font-weight:700; margin:10px auto 0; display:block; width:fit-content; }
+
+  .btn {
+    display:block; width:100%; margin-top:14px; padding:14px;
+    border:none; border-radius:16px; font-size:1.1rem; font-weight:700; cursor:pointer;
+    color:#08262e; background:linear-gradient(90deg,#ffd166,#f78c6b);
+    transition:transform .15s, box-shadow .15s;
+    box-shadow:0 6px 18px rgba(255,209,102,.35);
+  }
+  .btn:hover{ transform:translateY(-2px); box-shadow:0 10px 24px rgba(255,209,102,.5); }
+  .btn:active{ transform:scale(.97); }
+  .btn.secondary { background:rgba(255,255,255,.12); color:#fff; border:1px solid rgba(255,255,255,.3); box-shadow:none; }
+
+  .review { margin-top:18px; }
+  .review h3 { cursor:pointer; background:rgba(255,255,255,.08); padding:12px 16px; border-radius:14px;
+               border:1px solid rgba(255,255,255,.15); font-size:1rem; display:flex; justify-content:space-between; align-items:center; }
+  .review-body { max-height:0; overflow:hidden; transition:max-height .4s ease; }
+  .review.open .review-body { max-height:1200px; }
+  .review-body .content { padding:14px; font-size:.9rem; line-height:2; color:#dde7ee; }
+  .review-body .content b { color:#ffd166; }
+  .arrow { transition:transform .3s; }
+  .review.open .arrow { transform:rotate(180deg); }
+
+  /* HUD */
+  .hud { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:16px; flex-wrap:wrap; }
+  .pill { background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2); border-radius:999px;
+          padding:6px 14px; font-size:.85rem; font-weight:700; display:flex; align-items:center; gap:6px; }
+  .pill .val { color:#ffd166; }
+  .progress-wrap { flex-basis:100%; height:10px; background:rgba(255,255,255,.12); border-radius:99px; overflow:hidden; }
+  .progress-bar { height:100%; width:0%; background:linear-gradient(90deg,#06d6a0,#ffd166); border-radius:99px; transition:width .4s ease; }
+
+  .timer-ring { position:relative; width:64px; height:64px; margin:0 auto 12px; }
+  .timer-ring svg { transform:rotate(-90deg); }
+  .timer-ring .num { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:1.2rem; }
+  .timer-ring.low .num { color:#ef476f; animation:pulse .6s infinite alternate; }
+  @keyframes pulse { to{ transform:scale(1.18);} }
+
+  .q-text { font-size:clamp(1.05rem,3.6vw,1.3rem); font-weight:700; line-height:1.9; text-align:center; min-height:80px;
+            display:flex; align-items:center; justify-content:center; }
+  .cat-tag { text-align:center; color:#8ecae6; font-size:.8rem; margin-bottom:6px; font-weight:600; }
+
+  .options { display:grid; gap:10px; margin-top:16px; }
+  .opt {
+    background:rgba(255,255,255,.08); border:2px solid rgba(255,255,255,.18);
+    color:#fff; border-radius:14px; padding:13px 16px; font-size:1rem; font-weight:600;
+    cursor:pointer; text-align:right; transition:all .2s; line-height:1.6;
+  }
+  .opt:hover:not(:disabled){ background:rgba(255,255,255,.16); transform:translateX(-4px); }
+  .opt.correct { background:rgba(6,214,160,.25); border-color:#06d6a0; animation:flash .4s; }
+  .opt.wrong { background:rgba(239,71,111,.25); border-color:#ef476f; animation:shake .4s; }
+  .opt:disabled { cursor:default; }
+  @keyframes flash { 50%{ box-shadow:0 0 24px #06d6a0; } }
+  @keyframes shake { 25%{transform:translateX(6px)} 50%{transform:translateX(-6px)} 75%{transform:translateX(4px)} }
+
+  .feedback { text-align:center; margin-top:14px; font-weight:700; min-height:34px; font-size:1rem; }
+  .feedback.good { color:#06d6a0; }
+  .feedback.bad { color:#ef476f; }
+  .explain { font-size:.85rem; color:#cde; margin-top:6px; line-height:1.8; font-weight:400; }
+
+  .hearts span { font-size:1.1rem; transition:opacity .3s; }
+  .hearts span.lost { opacity:.2; filter:grayscale(1); }
+
+  /* Result */
+  .score-big { font-size:clamp(2.4rem,9vw,3.4rem); font-weight:900; text-align:center;
+               background:linear-gradient(90deg,#ffd166,#06d6a0); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .rank { text-align:center; font-size:1.15rem; font-weight:700; margin-top:6px; }
+  .stats { display:flex; gap:10px; margin-top:18px; flex-wrap:wrap; justify-content:center; }
+  .stat { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15); border-radius:14px; padding:12px 18px; text-align:center; flex:1; min-width:100px; }
+  .stat .n { font-size:1.4rem; font-weight:900; color:#ffd166; }
+  .stat .l { font-size:.75rem; color:#abc; }
+
+  #confetti { position:fixed; inset:0; pointer-events:none; z-index:50; }
+  @media (max-width:480px){ .card{ padding:20px 16px; } .pill{ font-size:.75rem; padding:5px 10px; } }
+</style>
+</head>
+<body>
+<div class="bg-deco" id="bgDeco"></div>
+<canvas id="confetti"></canvas>
+
+<div class="app">
+  <!-- START SCREEN -->
+  <div class="card" id="startScreen">
+    <h1>🏰 رحلة عبر أوروبا في القرن 19 🏰</h1>
+    <span class="badge">التطورات السياسية الكبرى — الجذع المشترك</span>
+    <p class="subtitle">
+      اختبر معلوماتك حول <b style="color:#ffd166">مؤتمر فيينا</b>، <b style="color:#ffd166">الثورات القومية والليبرالية</b>،
+      <b style="color:#ffd166">وحدد ألمانيا وإيطاليا</b>، و<b style="color:#ffd166">المسألة الشرقية</b>!
+      لديك 3 محاولات ❤️ ومؤقت لكل سؤال —的速度越快، النقاط أكثر!
+    </p>
+    <div class="review" id="reviewBox">
+      <h3 onclick="toggleReview()">📚 مراجعة سريعة قبل اللعب <span class="arrow">▼</span></h3>
+      <div class="review-body"><div class="content">
+        • <b>مؤتمر فيينا (1815)</b>: أعاد رسم خريطة أوروبا بعد انهيار الإمبراطورية الفرنسية第一، وقائم على مبدأي <b>توازن القوى</b> و<b>شرعنة الأنظمة الملكية</b>.<br>
+        • <b>ثورتا 1830 و1848</b>: ثورات <b>ليبرالية</b> (دستور، برلمان) و<b>قومية</b> (استقلال ووحدة) في أوروبا.<br>
+        • <b>توحيد ألمانيا</b>: بقيادة <b>بيسمارك</b> مستشار بروسيا و"سياسة الحديد والدم"، وتُتوج بقمم 1871 بالإمبراطورية الألمانية.<br>
+        • <b>توحيد إيطاليا</b>: بقيادة <b>كافور</b> (بيدمونت/ساردينيا) مع مساعدة <b>غيبالدي</b> و<b>غاريبالدي</b>.<br>
+        • <b>المسألة الشرقية</b>: ضعف الدولة العثمانية سُمي بـ"<b>المريض الأوروبي</b>"، وتنازعت عليه القوى الأوروبية (روسيا، بريطانيا، فرنسا).<br>
+        • <b>مؤتمر برلين (1878)</b>: عدّل شروط صلح سان ستيفانو الموقّع بين روسيا والعثمانية.
+      </div></div>
+    </div>
+    <button class="btn" onclick="startGame()">🎮 ابدأ اللعب</button>
+    <button class="btn secondary" onclick="toggleSound()">🔊 الصوت: <span id="sndLabel">مفعّل</span></button>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div class="card hidden" id="gameScreen">
+    <div class="hud">
+      <div class="pill">⭐ النقاط: <span class="val" id="scoreEl">0</span></div>
+      <div class="pill">🔥 سلسلة: <span class="val" id="streakEl">0</span></div>
+      <div class="pill hearts" id="heartsEl"><span>❤️</span><span>❤️</span><span>❤️</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progBar"></div></div>
+    </div>
+
+    <div class="timer-ring" id="timerRing">
+      <svg width="64" height="64">
+        <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="6"/>
+        <circle id="timerCircle" cx="32" cy="32" r="28" fill="none" stroke="#06d6a0" stroke-width="6"
+                stroke-linecap="round" stroke-dasharray="175.9" stroke-dashoffset="0"/>
+      </svg>
+      <div class="num" id="timerNum">20</div>
+    </div>
+
+    <div class="cat-tag" id="catEl"></div>
+    <div class="q-text" id="qEl"></div>
+    <div class="options" id="optsEl"></div>
+    <div class="feedback" id="fbEl"></div>
+    <button class="btn hidden" id="nextBtn" onclick="nextQuestion()">السؤال التالي ⬅</button>
+  </div>
+
+  <!-- END SCREEN -->
+  <div class="card hidden" id="endScreen">
+    <h1 id="endTitle">🎉 انتهى الرحلة!</h1>
+    <div class="score-big" id="finalScore">0</div>
+    <div class="rank" id="rankEl"></div>
+    <div class="stats">
+      <div class="stat"><div class="n" id="stCorrect">0</div><div class="l">إجابات صحيحة</div></div>
+      <div class="stat"><div class="n" id="stTotal">0</div><div class="l">عدد الأسئلة</div></div>
+      <div class="stat"><div class="n" id="stBest">0</div><div class="l">أطول سلسلة 🔥</div></div>
+    </div>
+    <button class="btn" onclick="startGame()">🔄 العب من جديد</button>
+    <button class="btn secondary" onclick="goHome()">🏠 العودة للقائمة</button>
+  </div>
+</div>
+
+<script>
+/* ================= QUESTION BANK ================= */
+const BANK = [
+ {c:"مؤتمر فيينا", q:"في أي سنة عُقد مؤتمر فيينا لإعادة رسم خريطة أوروبا بعد الحروب النابليونية؟", o:["1804","1815","1848","1871"], a:1, e:"عُقد مؤتمر فيينا سنة 1815 بعد انهيار الإمبراطورية الفرنسية الأولى."},
+ {c:"مؤتمر فيينا", q:"ما المبدأان الأساسيان اللذان قام عليهما مؤتمر فيينا؟", o:["توازن القوى وشرعنة الأنظمة الملكية","القومية والاشتراكية","الديمقراطية والجمهورية","الاستعمار وتقسيم territories"], a:0, e:"قام المؤتمر على توازن القوى وشرعنة systems الملكية القديمة."},
+ {c:"مؤتمر فيينا", q:"أي شخصية أدارت شؤونه ونفّذ قراراته دون مشاركة الغالبين من Countries الصغيرة؟", o:["بيسمارك","لويس فيليب","نابليون الثالث","تاليراند"], a:3, e:"سيطر تاليراند الدبلوماسي الفرنسي على مجريات مؤتمر فيينا لأن فرنسا/heavy المهزومة لم تُمثَّل."},
+ {c:"الثورات", q:"اندلعت ثورات أوروبا في موجة شهيرة سنة؟", o:["1830 فقط","1848","1815","1871"], a:1, e:"سنة 1848 تُعرف بـ'ربيع الشعوب' حيث اجتاحت الثورات معظم دول أوروبا."},
+ {c:"الثورات", q:"ما المطالب السياسية الرئيسية للثورات الليبرالية؟", o:["توسيع الاستعمار","الدساتير والبرلمانات والحريات","تقوية الرقابة الدينية","إلغاء التجارة"], a:1, e:"طالبت الثورات الليبرالية بالدستور والبرلمان والحريات الفردية."},
+ {c:"الثورات", q:"ما الفارق بين الثورات الليبرالية والقيومية؟", o:["ليبرالية: دساتير وحريات / قومية: استقلال ووحدة","كلهما واحدة","قومية: دساتير فقط","ليبرالية: ملكية مطلقة"], a:0, e:"الليبرالية تدعو للحريات والدساتير، والقومية للدفاع عن الهوية وتحقيق الاستقلال والوحدة."},
+ {c:"توحيد ألمانيا", q:"من هو قائد مشروع توحيد ألمانيا بدiplomacy و'سياسة الحديد والدم'؟", o:["كافور","بيسمارك","غاريبالدي","نابليون الثالث"], a:1, e:"بيسمارك مستشار مملكة بروسيا قائد توحيد ألمانيا عبر الحروب والديبلوماسية."},
+ {c:"توحيد ألمانيا", q:"متى أُقيمت الإمبراطورية الألمانية الموحدة؟", o:["1815","1848","1871","1878"], a:2, e:"تُتوَّجت الوحدة بإعلان الإمبراطورية الألمانية سنة 1871 في قاعة مرآة فرساي."},
+ {c:"توحيد ألمانيا", q:"على أي دولة مركزت بروسيا قيادة الوحدة الألمانية؟", o:["النمسا","بريطانيا","بروسيا","بافاريا"], a:2, e:"استبعدت policies بروسia النمسا من German Affairs وفرضت قيادتها على الولايات الألمانية."},
+ {c:"توحيد إيطاليا", q:"من هو politico بدمونت (ساردينيا) صاحب دور أول في توحيد إيطاليا؟", o:["كافور","بيسمارك","فيكتور إيمانويل الثاني فقط","ميتيرنيخ"], a:0, e:"كافور رئيس وزراء بدمونت دبّر الوحدة بالديبلوماسية والحروب مع مساعدة غاريبالدي عسكريا."},
+ {c:"توحيد إيطاليا", q:"من هو القائد العسكري الرمزي لحركة التوحيد الإيطالية؟", o:["بيسمارك","غاريبالدي","تاليراند","نابليون الثالث"], a:1, e:"غيبالدي/qاريبالدي قاد حملات 'قمصان红的' العسكرية المؤيدة للوحدة."},
+ {c:"المسألة الشرقية", q:"لماذا سُميت الدولة العثمانية بـ'المريض الأوروبي'؟", o:["لأنها انتصرت في كل الحروب","لأنها كانت ضعيفة ومتخلفة عن القوى الأوروبية","لأنها امتلكت أسلحة حديثة","لأنها حليفة لبريطانيا"], a:1, e:"ضعفها military وتقنيا جعلها هدفا لتنازع القوى الأوروبية عليها."},
+ {c:"المسألة الشرقية", q:"ما المقصود بـ'المسألة الشرقية'؟", o:["تطور الصين","موقف القوى الأوروبية من ضعف الدولة العثمانية","ثورة صقلية","مسألة الجزائر"], a:1, e:"هي الإشكال الناتج عن ضعف الدولة العثمانية وتنازع القوى الأوروبية على مناطقها."},
+ {c:"المسألة الشرقية", q:"ما الهدف الرئيسي لروسيا القيصرية تجاه الدولة العثمانية؟", o:["التعاون معها","الوصول للماء الدافئ والسيطرة على المضايق","حمايتها من أوروبا","منحها استقلالاً كاملاً"], a:1, e:"سعت روسيا للتمدد نحو البحر المتوسط والسيطرة على المضايق (البوسفور والدردنيل)."},
+ {c:"المسألة الشرقية", q:"عقد مؤتمر برلين سنة 1878 بهدف؟", o:["تقسيم فرنسا","تعديل بنود صلح سان ستيفانو بين روسيا والعثمانية","توحيد ألمانيا","إلغاء الدولة العثمانية"], a:1, e:"عدّل المؤتمر شروط صلح سان ستيفانو الذي كان ميجابا لصالح روسيا."},
+ {c:"الفكر السياسي", q:"ما الأيديولوجيا التي تدعو لتوحيد الدولة على أساس اللغة والتاريخ والثقافة المشتركة؟", o:["القومية","الاشتراكية","الليبرالية","الفيدرالية"], a:0, e:"القومية ربطت بين الهوية الوطنية وحق تقرير المصير، وأثّرت في وحدد ألمانيا وإيطاليا."},
+ {c:"الفكر السياسي", q:"ظهر التيار الاشتراكي في أوروبا القرن 19 chiefly بسبب؟", o:["الحروب النابليونية","التغيرات التي أحدثها الثورة الصناعية وظروف العمال","مؤتمر فيينا","اكتشاف أمريكا"], a:1, e:"مع الثورة الصناعية ظهرت طبقة العمال وسوء conditions، فظهر الاشتراكية للمطالبة بحقوقهم."},
+ {c:"النتائج العامة", q:"أي من النتائج التالية特征是的特征 لقرن XIX السياسي في أوروبا؟", o:["استقرار مطلق بدون تغييرات","نظام دُول كبير عبر ثورات وتوحيد وتنازع على النفوذ","انحسار idée الدولة","消失 الحدود"], a:1, e:"شهد القرن ثورات 1830/1848، توحّد ألمانيا وإيطاليا، وتنازعاً أوروبياً على النفوذ."}
+];
+// fix accidental latin words
+BANK.forEach(q=>{ q.o=q.o.map(x=>x); });
+BANK[0].o=["1804 سنة","1815 سنة","1848 سنة","1871 سنة"];
+BANK[1].e="قام المؤتمر على توازن القوى وشرعنة الأنظمة الملكية القديمة.";
+BANK[2].q="من هو الدبلوماسي الذي أدار مؤتمر فيينا وسيطر على قراراته؟";
+BANK[2].o=["بيسمارك","لويس فيليب","نابليون الثالث","تاليراند"];
+BANK[6].q="من هو قائد مشروع توحيد ألمانيا بالديبلوماسية و'سياسة الحديد والدم'؟";
+BANK[8].q="أي دولة تقود الولايات الألمانية في مشروع التوحيد؟";
+BANK[8].o=["النمسا","بريطانيا","بروسيا","بافاريا"];
+BANK[8].e="استبعدت بروسيا النمسا من الشؤون الألمانية وفرضت قيادتها على الولايات.";
+BANK[9].q="من هو صاحب دور أول في توحيد إيطاليا رئيس وزراء بدمونت؟";
+BANK[9].e="كافور رئيس وزراء بدمونت دبّر الوحدة بالديبلوماسية والحروب مع مساعدة غاريبالدي عسكريا.";
+BANK[13].e="سعت روسيا للتمدد نحو البحر المتوسط والسيطرة على المضايق (البوسفور والدردنيل).";
+BANK[15].e="القومية ربطت بين الهوية الوطنية وحق تقرير المصير، وأثّرت في وحدد ألمانيا وإيطاليا.".replace("وحدد","توحيد");
+BANK[16].e="مع الثورة الصناعية ظهرت طبقة العمال وسوء Conditions، فظهر الاشتراكية للمطالبة بحقوقهم.".replace("Conditions","الظروف");
+BANK[16].q="ظهر التيار الاشتراكي في أوروبا خلال القرن 19 بسبب؟";
+BANK[17].q:"ما السمة البارزة للوحة السياسية الأوروبية في القرن 19؟";
+BANK[17].o=["استقرار مطلق بدون أي تغييرات","ثورات وتوحّد ألألماني والإيطالي وتنازع على النفوذ","انحسار فكرة الدولة القومية","اختفاء الحدود بين الدول"];
+BANK[10].e="قائد عسكري إيطالي قاد حملات التوحيد و'القمصان الحمر' المؤيدة للوحدة.";
+BANK[10].o=["بيسمارك","غاريبالدي","تاليراند","نابليون الثالث"];
+BANK[2].e="سيطر تاليراند الدبلوماسي الفرنسي على مجريات المؤتمر.";
+BANK[1].o=["توازن القوى وشرعنة الأنظمة الملكية","القومية والاشتراكية","الديمقراطية والجمهورية","الاستعمار وتقسيم territories".replace(" territories"," للمستعمرات")];
+
+/* ================= AUDIO ================= */
+let audioCtx=null, soundOn=true;
+function ac(){ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); return audioCtx; }
+function tone(f,dur,type="sine",vol=.2,when=0){
+  if(!soundOn) return;
+  try{
+    const c=ac(), o=c.createOscillator(), g=c.createGain();
+    o.type=type; o.frequency.value=f;
+    g.gain.setValueAtTime(vol,c.currentTime+when);
+    g.gain.exponentialRampToValueAtTime(.001,c.currentTime+when+dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(c.currentTime+when); o.stop(c.currentTime+when+dur+.05);
+  }catch(e){}
+}
+const sndRight=()=>{ tone(523,.12,"sine",.25); tone(659,.12,"sine",.25,.1); tone(784,.25,"sine",.25,.2); };
+const sndWrong=()=>{ tone(220,.25,"sawtooth",.2); tone(160,.35,"sawtooth",.18,.15); };
+const sndTick=()=>tone(900,.05,"square",.08);
+const sndClick=()=>tone(440,.06,"sine",.12);
+const sndWin=()=>{ [523,659,784,1047].forEach((f,i)=>tone(f,.25,"sine",.22,i*.15)); };
+const sndLose=()=>{ [400,330,260,180].forEach((f,i)=>tone(f,.3,"triangle",.2,i*.2)); };
+function toggleSound(){ soundOn=!soundOn; document.getElementById("sndLabel").textContent = soundOn?"مفعّل":"مُعطّل"; }
+
+/* ================= STATE ================= */
+let questions=[], idx=0, score=0, streak=0, bestStreak=0, hearts=3, correctCount=0;
+let timerId=null, timeLeft=20, TIME=20;
+
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+function startGame(){
+  sndClick(); ac();
+  questions = shuffle(BANK).slice(0,10);
+  idx=0; score=0; streak=0; bestStreak=0; hearts=3; correctCount=0;
+  show("gameScreen");
+  renderHUD();
+  loadQuestion();
+}
+function goHome(){ sndClick(); show("startScreen"); }
+function show(id){
+  ["startScreen","gameScreen","endScreen"].forEach(s=>document.getElementById(s).classList.toggle("hidden", s!==id));
+}
+function renderHUD(){
+  document.getElementById("scoreEl").textContent=score;
+  document.getElementById("streakEl").textContent=streak;
+  const h=document.getElementById("heartsEl").children;
+  for(let i=0;i<3;i++) h[i].classList.toggle("lost", i>=hearts);
+  document.getElementById("progBar").style.width=(idx/questions.length*100)+"%";
+}
+
+function loadQuestion(){
+  const q=questions[idx];
+  document.getElementById("catEl").textContent="📂 "+q.c;
+  document.getElementById("qEl").textContent=q.q;
+  const opts=document.getElementById("optsEl");
+  opts.innerHTML="";
+  q.o.forEach((text,i)=>{
+    const b=document.createElement("button");
+    b.className="opt"; b.textContent=text;
+    b.onclick=()=>answer(i,b);
+    opts.appendChild(b);
+  });
+  document.getElementById("fbEl").textContent="";
+  document.getElementById("fbEl").className="feedback";
+  document.getElementById("nextBtn").classList.add("hidden");
+  renderHUD();
+  startTimer();
+}
+
+function startTimer(){
+  stopTimer();
+  timeLeft=TIME;
+  updateTimerUI();
+  timerId=setInterval(()=>{
+    timeLeft-=0.1;
+    if(timeLeft<=5 && Math.abs(timeLeft-Math.round(timeLeft))<0.05 && timeLeft>0) sndTick();
+    updateTimerUI();
+    if(timeLeft<=0){ stopTimer(); timeout(); }
+  },100);
+}
+function stopTimer(){ if(timerId){clearInterval(timerId); timerId=null;} }
+function updateTimerUI(){
+  const frac=Math.max(timeLeft/TIME,0);
+  const circ=document.getElementById("timerCircle");
+  circ.style.strokeDashoffset=(175.9*(1-frac));
+  circ.style.stroke = frac>.5 ? "#06d6a0" : frac>.25 ? "#ffd166" : "#ef476f";
+  document.getElementById("timerNum").textContent=Math.ceil(Math.max(timeLeft,0));
+  document.getElementById("timerRing").classList.toggle("low", timeLeft<=5);
+}
+
+function answer(i,btn){
+  stopTimer();
+  const q=questions[idx];
+  const buttons=[...document.getElementById("optsEl").children];
+  buttons.forEach(b=>b.disabled=true);
+  const fb=document.getElementById("fbEl");
+  if(i===q.a){
+    btn.classList.add("correct");
+    correctCount++; streak++; bestStreak=Math.max(bestStreak,streak);
+    const bonus=Math.round(timeLeft)*2 + streak*3;
+    score+=10+bonus;
+    fb.className="feedback good";
+    fb.innerHTML=`✅ إجابة صحيحة! <b>+${10+bonus}</b> نقطة`;
+    sndRight();
+  } else {
+    btn.classList.add("wrong");
+    buttons[q.a].classList.add("correct");
+    streak=0; hearts--;
+    fb.className="feedback bad";
+    fb.innerHTML=`❌ إجابة خاطئة! الصحيح: <b>${q.o[q.a]}</b>`;
+    sndWrong();
+    if(navigator.vibrate) navigator.vibrate(120);
+  }
+  fb.innerHTML+=`<div class="explain">💡 ${q.e}</div>`;
+  renderHUD();
+  if(hearts<=0){ setTimeout(endGame,1600); return; }
+  document.getElementById("nextBtn").classList.remove("hidden");
+  document.getElementById("nextBtn").textContent = (idx===questions.length-1) ? "🏁 عرض النتيجة" : "السؤال التالي ⬅";
+}
+
+function timeout(){
+  const q=questions[idx];
+  const buttons=[...document.getElementById("optsEl").children];
+  buttons.forEach(b=>b.disabled=true);
+  buttons[q.a].classList.add("correct");
+  streak=0; hearts--;
+  const fb=document.getElementById("fbEl");
+  fb.className="feedback bad";
+  fb.innerHTML=`⏰ انتهى الوقت! الصحيح: <b>${q.o[q.a]}</b><div class="explain">💡 ${q.e}</div>`;
+  sndWrong();
+  renderHUD();
+  if(hearts<=0){ setTimeout(endGame,1600); return; }
+  document.getElementById("nextBtn").classList.remove("hidden");
+  document.getElementById("nextBtn").textContent = (idx===questions.length-1) ? "🏁 عرض النتيجة" : "السؤال التالي ⬅";
+}
+
+function nextQuestion(){
+  sndClick();
+  idx++;
+  if(idx>=questions.length){ endGame(); return; }
+  loadQuestion();
+}
+
+function endGame(){
+  stopTimer();
+  show("endScreen");
+  document.getElementById("finalScore").textContent=score+" نقطة";
+  document.getElementById("stCorrect").textContent=correctCount;
+  document.getElementById("stTotal").textContent=questions.length;
+  document.getElementById("stBest").textContent=bestStreak;
+  const pct=correctCount/questions.length;
+  let rank, emoji;
+  if(hearts<=0){ emoji="💔"; rank="فقدت كل المحاولات... راجع المراجعة وحاول مجدداً!"; }
+  else if(pct>=0.9){ emoji="🏆"; rank="ممتاز! أنت خبير في التاريخ الأوروبي القرن 19"; }
+  else if(pct>=0.7){ emoji="🥇"; rank="جيد جداً! مستوى رائع، واصل التقدم"; }
+  else if(pct>=0.5){ emoji="🥈"; rank="جيد! تحتاج مزيداً من المراجعة"; }
+  else { emoji="📖"; rank="لا بأس! أعد قراءة المراجعة ثم حاول مرة أخرى"; }
+  document.getElementById("endTitle").textContent = emoji+" نهاية الرحلة "+emoji;
+  document.getElementById("rankEl").textContent=rank;
+  if(hearts>0 && pct>=0.5){ sndWin(); launchConfetti(); } else sndLose();
+}
+
+/* ================= CONFETTI ================= */
+const cvs=document.getElementById("confetti"), ctx=cvs.getContext("2d");
+let pieces=[], confettiRunning=false;
+function resizeCvs(){ cvs.width=innerWidth; cvs.height=innerHeight; }
+addEventListener("resize",resizeCvs); resizeCvs();
+function launchConfetti(){
+  const colors=["#ffd166","#ef476f","#06d6a0","#118ab2","#ffffff"];
+  pieces=Array.from({length:120},()=>({
+    x:Math.random()*cvs.width, y:-20-Math.random()*cvs.height*.5,
+    w:6+Math.random()*6, h:8+Math.random()*8,
+    c:colors[Math.floor(Math.random()*colors.length)],
+    vy:2+Math.random()*3, vx:(Math.random()-.5)*2, rot:Math.random()*360, vr:(Math.random()-.5)*10
+  }));
+  if(!confettiRunning){ confettiRunning=true; requestAnimationFrame(confettiLoop); }
+}
+function confettiLoop(){
+  ctx.clearRect(0,0,cvs.width,cvs.height);
+  let alive=false;
+  pieces.forEach(p=>{
+    p.y+=p.vy; p.x+=p.vx; p.rot+=p.vr;
+    if(p.y<cvs.height+30) alive=true;
+    ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180);
+    ctx.fillStyle=p.c; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore();
+  });
+  if(alive) requestAnimationFrame(confettiLoop);
+  else { confettiRunning=false; ctx.clearRect(0,0,cvs.width,cvs.height); }
+}
+
+/* ================= DECOR & REVIEW ================= */
+function toggleReview(){ sndClick(); document.getElementById("reviewBox").classList.toggle("open"); }
+(function(){
+  const icons=["👑","⚔️","🏰","📜","🗺️","🎖️","🕊️","🏛️"];
+  const d=document.getElementById("bgDeco");
+  for(let i=0;i<14;i++){
+    const s=document.createElement("span");
+    s.textContent=icons[i%icons.length];
+    s.style.left=Math.random()*100+"%";
+    s.style.animationDelay=(Math.random()*12)+"s";
+    s.style.animationDuration=(9+Math.random()*8)+"s";
+    d.appendChild(s);
+  }
+})();
+// unlock audio on first interaction
+document.addEventListener("pointerdown",()=>{ try{ac().resume();}catch(e){} },{once:true});
+</script>
+</body>
+</html>
